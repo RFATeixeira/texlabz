@@ -1,36 +1,23 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+﻿# TexLabz
 
-## Getting Started
+Site em Next.js para divulgar projetos de impressão 3D e orientar pedidos de orçamento.
 
-First, run the development server:
+## Desenvolvimento
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Com as dependências instaladas, execute `npm run dev` e abra http://localhost:3000. Para gerar a versão de produção, use `npm run build`.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Feed automático do Instagram
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. No [Meta for Developers](https://developers.facebook.com/), configure o produto Instagram com Instagram Login em um app da Meta. Vincule a conta profissional @texlabz e gere um token de acesso de usuário de longa duração com a permissão `instagram_business_basic`.
+2. Crie `.env.local` na raiz para desenvolvimento. No ambiente de produção, configure os mesmos valores como variáveis privadas do servidor.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```dotenv
+   INSTAGRAM_ACCESS_TOKEN=token_de_usuario_do_instagram
+   INSTAGRAM_USER_ID=id_numerico_da_conta_profissional
+   INSTAGRAM_API_VERSION=v27.0
+   ```
 
-## Learn More
+3. Reinicie o servidor e abra a página inicial. Ela consulta as nove publicações mais recentes e revalida o cache após 15 minutos em novas visitas. Fotos, capas de carrosséis e miniaturas de vídeos levam à publicação original.
+4. Renove o token antes de expirar e atualize o segredo no ambiente. Nunca envie o valor do token para o navegador ou para o Git.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Sem a configuração, a página inicial exibe exemplos ilustrativos. Se a API estiver indisponível, exibe o atalho para o perfil. Consulte a [documentação oficial da API](https://www.postman.com/meta/instagram/documentation/6yqw8pt/instagram-api).
