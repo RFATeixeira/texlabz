@@ -1,5 +1,4 @@
-import Image from "next/image";
-import MediaCarousel from "./media-carousel";
+import PostCard from "./post-card";
 import { getInstagramFeed } from "./instagram";
 import { examples } from "./posts";
 import { Icon, SocialLink } from "./ui";
@@ -23,19 +22,7 @@ export async function Feed() {
     {status === "unavailable" && <p className="section-note">O feed está temporariamente indisponível. As publicações estão no perfil do Instagram.</p>}
     {status === "ready" && !posts.length && <p className="section-note">Nenhuma publicação disponível no momento.</p>}
     {cards.length > 0 && <div className="project-grid">
-      {cards.map((post) => <article className="project-card" key={post.url ?? post.title}>
-        <div className="project-image">
-          {post.slides?.length ? <MediaCarousel slides={post.slides} /> : post.image ? <Image src={post.image} alt={post.alt} unoptimized={!!post.url} fill sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 33vw" /> : <Icon name="instagram" />}
-          {post.category !== "Carrossel" && <span className="project-category">{post.category}</span>}
-        </div>
-        <div className="project-detail">
-          <div className="project-text" tabIndex={0}>
-            <h3>{post.title}</h3>
-            {post.description && <p className="post-caption">{post.description}</p>}
-          </div>
-          {post.url && <SocialLink href={post.url} className="text-link">Ver publicação</SocialLink>}
-        </div>
-      </article>)}
+      {cards.map((post) => <PostCard post={post} key={post.url ?? post.title} />)}
     </div>}
   </FeedSection>;
 }
