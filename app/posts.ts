@@ -1,9 +1,14 @@
+export type PostSlide =
+  | { type: "image"; src: string }
+  | { type: "video"; src: string; poster?: string };
+
 export type InstagramPost = {
   url?: string;
   title: string;
   category: string;
   description: string;
   image?: string;
+  slides?: PostSlide[];
   alt: string;
 };
 

@@ -1,13 +1,16 @@
-﻿import { connection } from "next/server";
-import type { InstagramPost } from "./posts";
+import { connection } from "next/server";
+import type { InstagramPost, PostSlide } from "./posts";
 
-type Media = {
-  id: string;
-  caption?: string;
+type Asset = {
   media_type: "IMAGE" | "VIDEO" | "CAROUSEL_ALBUM";
   media_url?: string;
   thumbnail_url?: string;
+};
+
+type Media = Asset & {
+  caption?: string;
   permalink?: string;
+  children?: { data?: Asset[] };
 };
 
 const categories = { IMAGE: "Foto", VIDEO: "Vídeo", CAROUSEL_ALBUM: "Carrossel" };
@@ -15,6 +18,24 @@ const categories = { IMAGE: "Foto", VIDEO: "Vídeo", CAROUSEL_ALBUM: "Carrossel"
 function secureUrl(value?: string) {
   const url = URL.parse(value ?? "");
   return url?.protocol === "https:" ? url : undefined;
+}
+
+function toSlide(asset: Asset): PostSlide[] {
+  const src = secureUrl(asset.media_url)?.href;
+  const poster = secureUrl(asset.thumbnail_url)?.href;
+  if (asset.media_type === "VIDEO") {
+    if (src) return [{ type: "video", src, poster }];
+    return poster ? [{ type: "image", src: poster }] : [];
+  }
+  return src ? [{ type: "image", src }] : [];
+}
+
+function splitCaption(caption = "") {
+  const text = caption.trim();
+  const firstLine = text.split(/\r?\n/, 1)[0];
+  const shortHeading = firstLine.match(/^.{1,120}(?=\s)/u)?.[0];
+  const title = firstLine.length > 120 && shortHeading ? shortHeading : firstLine;
+  return { title, description: text.slice(title.length).trim() };
 }
 
 export async function getInstagramFeed(): Promise<{ posts: InstagramPost[]; status: "ready" | "unconfigured" | "unavailable" }> {
@@ -29,8 +50,8 @@ export async function getInstagramFeed(): Promise<{ posts: InstagramPost[]; stat
     return { posts: [], status: "unavailable" };
   }
 
-  const endpoint = new URL(`https://graph.instagram.com/${version}/${account}/media`);
-  endpoint.searchParams.set("fields", "id,caption,media_type,media_url,thumbnail_url,permalink");
+  const endpoint = new URL(`https://graph.facebook.com/${version}/${account}/media`);
+  endpoint.searchParams.set("fields", "id,caption,media_type,media_url,thumbnail_url,permalink,children.limit(25){media_type,media_url,thumbnail_url}");
   endpoint.searchParams.set("limit", "9");
 
   try {
@@ -53,14 +74,15 @@ export async function getInstagramFeed(): Promise<{ posts: InstagramPost[]; stat
       const link = secureUrl(item.permalink);
       if (!link || !["www.instagram.com", "instagram.com"].includes(link.hostname)) return [];
       const category = categories[item.media_type] ?? "Publicação";
-      const description = item.caption?.trim() ?? "";
-      const image = secureUrl(item.media_type === "VIDEO" ? item.thumbnail_url : item.media_url);
+      const { title, description } = splitCaption(item.caption);
+      const children = item.media_type === "CAROUSEL_ALBUM" ? item.children?.data?.flatMap(toSlide) : undefined;
+      const slides = children?.length ? children : toSlide(item);
       return [{
         url: link.href,
         category,
-        title: category + " de @texlabz",
+        title: title || "Publicação no Instagram",
         description,
-        image: image?.href,
+        slides,
         alt: "",
       }];
     });
