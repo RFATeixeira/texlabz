@@ -1,4 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
+
+export const brandLogo = "/logo-tex-ciano.svg";
 
 export const instagram = "https://www.instagram.com/texlabz/";
 export const delivery = "Entrega somente em Umuarama-PR";
@@ -21,7 +24,7 @@ export function Icon({ name }: { name: keyof typeof paths }) {
 }
 
 export function Brand() {
-  return <Link className="brand" href="/" aria-label="TexLabz, início"><span className="brand-mark"><Icon name="cube" /></span><span>Tex<span>Labz</span></span></Link>;
+  return <Link className="brand" href="/" aria-label="TexLabz, início"><span className="brand-mark"><Image src={brandLogo} alt="" width={29} height={33} unoptimized /></span><span>Tex<span>Labz</span></span></Link>;
 }
 
 export function SocialLink({ children, href = instagram, className = "button secondary" }: { children: React.ReactNode; href?: string; className?: string }) {

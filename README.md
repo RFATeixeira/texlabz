@@ -17,7 +17,7 @@ Com as dependências instaladas, execute `npm run dev` e abra http://localhost:3
    INSTAGRAM_API_VERSION=v27.0
    ```
 
-3. Reinicie o servidor e abra a página inicial. Ela consulta as nove publicações mais recentes e revalida o cache após 15 minutos em novas visitas. Fotos, capas de carrosséis e miniaturas de vídeos levam à publicação original.
+3. Reinicie o servidor e abra a página inicial. A cada novo carregamento, o servidor consulta até nove publicações recentes na API do Instagram. Fotos, capas de carrosséis e miniaturas de vídeos levam à publicação original.
 4. Se o token tiver data de expiração, renove-o antes do vencimento e atualize o segredo no ambiente. Nunca envie o valor do token para o navegador ou para o Git.
 
 Sem a configuração, a página inicial exibe exemplos ilustrativos. Se a API estiver indisponível, exibe o atalho para o perfil. Consulte a [documentação oficial da API](https://developers.facebook.com/docs/graph-api/reference/shadow-ig-user/media/).

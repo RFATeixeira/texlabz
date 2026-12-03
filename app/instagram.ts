@@ -57,7 +57,7 @@ export async function getInstagramFeed(): Promise<{ posts: InstagramPost[]; stat
   try {
     const response = await fetch(endpoint, {
       headers: { Authorization: `Bearer ${token}` },
-      next: { revalidate: 900 },
+      cache: "no-store",
       signal: AbortSignal.timeout(5000),
       redirect: "error",
     });

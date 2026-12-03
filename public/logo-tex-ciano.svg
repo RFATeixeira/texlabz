@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1168 1346" role="img" aria-labelledby="titulo">
+  <title id="titulo">Logo TEX</title>
+  <g fill="#60dfff">
+    <path id="contorno" fill-rule="evenodd"
+      d="M585 41 1058 355V989L585 1305 110 989V355Z
+         M585 84 1024 375V969L585 1262 144 969V375Z"/>
+    <path id="letra-t"
+      d="M168 394 437 216V334L348 394V1072L258 1012V453L168 511Z"/>
+    <path id="letra-e"
+      d="M468 194 585 116 704 194V312L598 240 553 274V580H674
+         L729 649 676 715H553V1074L598 1105 704 1030V1150L585 1231 468 1150Z"/>
+    <path id="letra-x"
+      d="M738 216 832 279V574L867 614 903 574V327L999 390V587
+         L938 657 999 727V953L903 1018V754L867 714 832 754V1066
+         L738 1128V725L798 655 738 586Z"/>
+  </g>
+</svg>

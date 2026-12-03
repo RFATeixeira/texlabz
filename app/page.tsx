@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Feed, FeedSection } from "./feed";
+import PrinterHero from "./printer-hero";
 import { delivery, Icon } from "./ui";
 
 export default function Home() {
@@ -17,11 +17,7 @@ export default function Home() {
         </div>
         <p className="delivery"><Icon name="pin" /> {delivery}</p>
       </div>
-      <div className="hero-visual">
-        <Image src="/hero.webp" alt="Ilustração de uma impressora 3D depositando filamento em um vaso azul" fill preload sizes="(max-width: 760px) 100vw, 55vw" />
-        <span className="visual-tag"><Icon name="layers" /> IMPRESSÃO EM CAMADAS</span>
-        <span className="visual-index" aria-hidden="true">+</span>
-      </div>
+      <PrinterHero />
     </section>
 
     <Suspense fallback={<FeedSection><p className="section-note">Carregando publicações…</p></FeedSection>}>

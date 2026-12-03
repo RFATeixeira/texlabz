@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Impressora 3D em ação</title>
+  <style>
+    html { color-scheme: dark; }
+    html, body { margin: 0; height: 100%; background: transparent; }
+    html.demo { background: #f2f6f3; }
+    html:not(.demo) p { display: none; }
+    #cena { width: 100%; height: 100%; }
+    canvas { display: block; }
+    p {
+      position: absolute; left: 0; right: 0; bottom: 12px;
+      margin: 0; text-align: center; pointer-events: none;
+      font: 14px system-ui, sans-serif; color: #30443b;
+    }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('modo') !== 'home') {
+      document.documentElement.classList.add('demo');
+    }
+  </script>
+</head>
+<body>
+  <div id="cena"></div>
+  <p>Arraste para girar · Role ou use a pinça para dar zoom</p>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+    const container = document.querySelector('#cena');
+    const home = !document.documentElement.classList.contains('demo');
+    const scene = new THREE.Scene();
+    if (!home) scene.background = new THREE.Color('#f2f6f3');
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    camera.position.set(3.9, 3.1, 6.6);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: home });
+    if (home) renderer.setClearAlpha(0);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.5, 0);
+    controls.enableDamping = true;
+    controls.enablePan = false;
+    controls.minDistance = 4;
+    controls.maxDistance = 14;
+    controls.maxPolarAngle = Math.PI / 2 - 0.03;
+    controls.update();
+
+    const orbit = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+    const pointer = new THREE.Vector2();
+    const cameraOrbit = orbit.clone();
+    if (home) {
+      controls.enabled = false;
+      window.addEventListener('message', event => {
+        if (event.origin !== location.origin || event.source !== window.parent) return;
+        const { type, x, y } = event.data ?? {};
+        if (type !== 'tex-printer-pointer' || !Number.isFinite(x) || !Number.isFinite(y)) return;
+        pointer.set(THREE.MathUtils.clamp(x, -1, 1), THREE.MathUtils.clamp(y, -1, 1));
+      });
+    }
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xa3b4a9, 2.3));
+    const light = new THREE.DirectionalLight(0xfff2dc, 2.5);
+    light.position.set(3, 7, 4);
+    scene.add(light);
+
+    const shell = new THREE.MeshStandardMaterial({ color: '#c2c6ca', roughness: 0.55 });
+    const aluminum = new THREE.MeshStandardMaterial({ color: '#abb3bc', roughness: 0.38, metalness: 0.28 });
+    const graphite = new THREE.MeshStandardMaterial({ color: '#30363d', roughness: 0.72 });
+    const platform = new THREE.MeshStandardMaterial({ color: '#242729', roughness: 0.92 });
+    const screen = new THREE.MeshBasicMaterial({ color: '#162438' });
+    const screenAccent = new THREE.MeshBasicMaterial({ color: '#86c7d7' });
+    const gold = new THREE.MeshStandardMaterial({ color: '#edaf49', metalness: 0.4 });
+    const cyan = new THREE.MeshStandardMaterial({ color: '#60dfff' });
+
+    async function loadLogo() {
+      try {
+        const response = await fetch('/logo-tex-ciano.svg');
+        if (!response.ok) throw new Error('SVG indisponível');
+        const { paths } = new SVGLoader().parse(await response.text());
+        if (!paths.length) throw new Error('SVG sem contornos');
+        return paths.map(path => path.subPaths.map(contour => contour.getPoints()));
+      } catch (error) {
+        document.querySelector('p').textContent = 'Não foi possível carregar o logo TEX.';
+        throw error;
+      }
+    }
+
+    const contoursByPath = await loadLogo();
+
+    function mesh(geometry, material, x, y, z, parent = scene) {
+      const object = new THREE.Mesh(geometry, material);
+      object.position.set(x, y, z);
+      parent.add(object);
+      return object;
+    }
+
+    function box(w, h, d, material, x, y, z, parent = scene) {
+      return mesh(new THREE.BoxGeometry(w, h, d), material, x, y, z, parent);
+    }
+
+    function housing(w, h, d, radius, material, x, y, z, parent = scene) {
+      return mesh(new RoundedBoxGeometry(w, h, d, 2, radius), material, x, y, z, parent);
+    }
+
+    housing(3.35, 0.24, 2.83, 0.09, shell, 0, 0.15, 0);
+    housing(3.23, 0.055, 2.68, 0.02, graphite, 0, 0.035, 0);
+    for (const x of [-0.56, 0.56]) {
+      box(0.065, 0.018, 2.35, graphite, x, 0.275, 0);
+    }
+    const display = new THREE.Group();
+    display.position.set(1.34, 0.27, 1.38);
+    display.rotation.x = -0.64;
+    scene.add(display);
+    housing(0.65, 0.46, 0.12, 0.055, shell, 0, 0, 0, display);
+    housing(0.58, 0.39, 0.025, 0.026, graphite, 0, 0, 0.064, display);
+    box(0.49, 0.29, 0.008, screen, 0, 0.01, 0.081, display);
+    box(0.29, 0.032, 0.009, screenAccent, 0, 0.062, 0.088, display);
+    for (const x of [-0.13, 0, 0.13]) {
+      box(0.062, 0.046, 0.009, aluminum, x, -0.075, 0.088, display);
+    }
+
+    const bed = new THREE.Group();
+    scene.add(bed);
+    housing(2.59, 0.085, 2.22, 0.025, aluminum, 0, 0.335, 0, bed);
+    housing(2.64, 0.023, 2.24, 0.01, platform, 0, 0.3885, 0, bed);
+    box(0.32, 0.028, 0.1, graphite, 0, 0.381, 1.13, bed);
+    const print = new THREE.Group();
+    const printBaseY = 0.4;
+    print.position.y = printBaseY;
+    bed.add(print);
+    for (const x of [-1.47, 1.47]) {
+      housing(0.29, 3.03, 0.3, 0.035, aluminum, x, 1.78, -0.57);
+      housing(0.32, 0.32, 0.33, 0.04, graphite, x, 0.36, -0.57);
+      housing(0.33, 0.2, 0.34, 0.04, graphite, x, 3.27, -0.57);
+      box(0.065, 2.65, 0.025, graphite, x, 1.78, -0.409);
+    }
+    housing(2.75, 0.19, 0.29, 0.033, aluminum, 0, 3.27, -0.57);
+
+    const gantry = new THREE.Group();
+    scene.add(gantry);
+    housing(3.04, 0.15, 0.21, 0.019, aluminum, 0, 0.29, -0.35, gantry);
+    box(2.86, 0.025, 0.013, graphite, 0, 0.306, -0.238, gantry);
+    housing(0.35, 0.34, 0.48, 0.045, shell, 1.51, 0.29, -0.39, gantry);
+    housing(0.18, 0.21, 0.29, 0.031, graphite, -1.51, 0.29, -0.37, gantry);
+    housing(0.2, 0.11, 0.22, 0.021, graphite, -1.55, 0.09, -0.22, gantry);
+    const head = new THREE.Group();
+    gantry.add(head);
+    housing(0.36, 0.31, 0.3, 0.04, graphite, 0, 0.3, -0.16, head);
+    housing(0.4, 0.36, 0.27, 0.044, shell, 0, 0.27, 0.005, head);
+    housing(0.27, 0.079, 0.22, 0.024, graphite, 0, 0.1, 0.01, head);
+    const fanRing = mesh(new THREE.TorusGeometry(0.061, 0.009, 8, 24), gold, 0, 0.265, 0.143, head);
+    const fanFace = mesh(new THREE.CircleGeometry(0.053, 24), graphite, 0, 0.265, fanRing.position.z, head);
+    for (let i = 0; i < 3; i++) {
+      const angle = i * 2 * Math.PI / 3;
+      const blade = box(0.018, 0.037, 0.006, aluminum,
+        Math.sin(angle) * 0.026, 0.265 + Math.cos(angle) * 0.026, fanFace.position.z + 0.004, head);
+      blade.rotation.z = -angle;
+    }
+    const nozzle = mesh(new THREE.ConeGeometry(0.075, 0.13, 16), gold, 0, 0.065, 0, head);
+    nozzle.rotation.z = Math.PI;
+
+    const cable = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()
+    );
+    const cableGeometry = new THREE.CylinderGeometry(0.019, 0.019, 1, 8);
+    const cableSegments = Array.from({ length: 28 }, () => mesh(cableGeometry, graphite, 0, 0, 0));
+    const cableStart = new THREE.Vector3();
+    const cableEnd = new THREE.Vector3();
+    const cableDirection = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+
+    function updateCable() {
+      const y = gantry.position.y;
+      cable.v0.set(head.position.x, y + 0.445, -0.12);
+      cable.v1.set(head.position.x - 0.12, 4.24, -0.16);
+      cable.v2.set(1.47, 4.38, -0.39);
+      cable.v3.set(1.55, y + 0.46, -0.39);
+      cableStart.copy(cable.v0);
+      for (const [index, segment] of cableSegments.entries()) {
+        cable.getPoint((index + 1) / cableSegments.length, cableEnd);
+        cableDirection.subVectors(cableEnd, cableStart);
+        segment.position.copy(cableStart).lerp(cableEnd, 0.5);
+        segment.scale.y = cableDirection.length() + 0.003;
+        segment.quaternion.setFromUnitVectors(up, cableDirection.normalize());
+        cableStart.copy(cableEnd);
+      }
+    }
+
+    const bottom = 1305;
+    const top = 41;
+    const centerX = 584;
+    const layerCount = 84;
+    const printHeight = 1.9;
+    const layerHeight = printHeight / layerCount;
+    const scale = printHeight / (bottom - top);
+    const laneWidth = 0.034;
+    const laneCenters = [-laneWidth, 0, laneWidth];
+    const beadGeometry = new THREE.BoxGeometry(1, layerHeight, laneWidth);
+    const moves = [];
+    let duration = 0;
+    let previous = { x: 0, y: print.position.y + 0.1, z: 0 };
+
+    // Intersecta cada fileira com os contornos do SVG, preservando os vazios.
+    function spansAt(svgY) {
+      return contoursByPath.flatMap(contours => {
+        const crossings = [];
+        for (const points of contours) {
+          for (let i = 0; i < points.length; i++) {
+            const a = points[i];
+            const b = points[(i + 1) % points.length];
+            if ((a.y > svgY) === (b.y > svgY)) continue;
+            const x = a.x + (svgY - a.y) * (b.x - a.x) / (b.y - a.y);
+            crossings.push((x - centerX) * scale);
+          }
+        }
+        crossings.sort((a, b) => a - b);
+        const spans = [];
+        for (let i = 0; i + 1 < crossings.length; i += 2) {
+          const left = crossings[i];
+          const right = crossings[i + 1];
+          if (right - left > 0.0001) spans.push([left, right]);
+        }
+        return spans;
+      }).sort((a, b) => a[0] - b[0]);
+    }
+
+    function addMove(to, bead, speed) {
+      const distance = Math.hypot(to.x - previous.x, to.y - previous.y, to.z - previous.z);
+      const milliseconds = Math.max(8, distance * speed);
+      moves.push({ from: previous, to, bead, begin: duration, end: duration + milliseconds });
+      duration += milliseconds;
+      previous = to;
+    }
+
+    for (let layer = 0; layer < layerCount; layer++) {
+      const svgY = bottom - (layer + 0.5) * layerHeight / scale;
+      const spans = spansAt(svgY);
+      const nozzleY = print.position.y + (layer + 1) * layerHeight;
+
+      for (const [lane, z] of laneCenters.entries()) {
+        const reverse = (layer + lane) % 2 === 1;
+        const orderedSpans = reverse ? [...spans].reverse() : spans;
+
+        for (const [left, right] of orderedSpans) {
+          const startX = reverse ? right : left;
+          const endX = reverse ? left : right;
+          const bead = mesh(beadGeometry, cyan, startX, (layer + 0.5) * layerHeight, z, print);
+          bead.visible = false;
+          addMove({ x: startX, y: nozzleY, z }, null, 36);
+          addMove({ x: endX, y: nozzleY, z }, bead, 73);
+        }
+      }
+    }
+
+    // Afasta o cabeçote e traz a peça pronta para frente.
+    addMove({ x: 1.08, y: previous.y + 0.13, z: -0.36 }, null, 320);
+
+    const parked = previous;
+    const firstPosition = moves[0].from;
+    const slideStarts = duration + 700;
+    const fallStarts = slideStarts + 550;
+    const fallEnds = fallStarts + 850;
+    const cycleDuration = fallEnds + 950;
+
+    function positionPrinter(from, to, fraction) {
+      head.position.x = THREE.MathUtils.lerp(from.x, to.x, fraction);
+      gantry.position.y = THREE.MathUtils.lerp(from.y, to.y, fraction);
+      bed.position.z = -THREE.MathUtils.lerp(from.z, to.z, fraction);
+    }
+
+    function releasePrint(elapsed) {
+      const slide = THREE.MathUtils.smoothstep(elapsed, slideStarts, fallStarts);
+      const fall = THREE.MathUtils.clamp((elapsed - fallStarts) / (fallEnds - fallStarts), 0, 1);
+      print.position.z = 1.15 * slide + 0.85 * fall;
+      print.position.y = printBaseY - 3.4 * fall ** 2;
+      print.rotation.x = 1.15 * fall;
+
+      cyan.opacity = 1 - THREE.MathUtils.smoothstep(fall, 0.32, 1);
+      const fading = cyan.opacity > 0 && cyan.opacity < 1;
+      cyan.transparent = fading;
+      cyan.depthWrite = !fading;
+      print.visible = cyan.opacity > 0;
+
+      const returnProgress = THREE.MathUtils.smoothstep(elapsed, fallEnds, cycleDuration);
+      positionPrinter(parked, firstPosition, returnProgress);
+    }
+
+    function setBead(move, fraction) {
+      if (!move.bead) return;
+      const endX = THREE.MathUtils.lerp(move.from.x, move.to.x, fraction);
+      move.bead.position.x = (move.from.x + endX) / 2;
+      move.bead.scale.x = Math.max(0.0001, Math.abs(endX - move.from.x));
+      move.bead.visible = fraction > 0;
+    }
+
+    new ResizeObserver(() => {
+      const { clientWidth: width, clientHeight: height } = container;
+      if (!width || !height) return;
+      renderer.setSize(width, height);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    }).observe(container);
+
+    let startedAt;
+    let lastCycle = 0;
+    let moveIndex = 0;
+    renderer.setAnimationLoop(time => {
+      startedAt ??= time;
+      const totalElapsed = time - startedAt;
+      const cycle = Math.floor(totalElapsed / cycleDuration);
+      const elapsed = totalElapsed % cycleDuration;
+
+      if (cycle !== lastCycle) {
+        for (const move of moves) setBead(move, 0);
+        moveIndex = 0;
+        print.position.set(0, printBaseY, 0);
+        print.rotation.x = 0;
+        cyan.opacity = 1;
+        cyan.transparent = false;
+        cyan.depthWrite = true;
+        print.visible = true;
+        lastCycle = cycle;
+      }
+
+      while (moveIndex < moves.length - 1 && elapsed >= moves[moveIndex].end) {
+        setBead(moves[moveIndex], 1);
+        moveIndex++;
+      }
+
+      const move = moves[moveIndex];
+      const fraction = THREE.MathUtils.clamp((elapsed - move.begin) / (move.end - move.begin), 0, 1);
+      setBead(move, fraction);
+
+      if (elapsed >= duration) {
+        releasePrint(elapsed);
+      } else {
+        positionPrinter(move.from, move.to, fraction);
+      }
+      updateCable();
+      if (home) {
+        cameraOrbit.theta = THREE.MathUtils.lerp(cameraOrbit.theta, orbit.theta + pointer.x * 0.28, 0.08);
+        cameraOrbit.phi = THREE.MathUtils.lerp(cameraOrbit.phi, orbit.phi - pointer.y * 0.14, 0.08);
+        camera.position.setFromSpherical(cameraOrbit).add(controls.target);
+        camera.lookAt(controls.target);
+      } else {
+        controls.update();
+      }
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Navigation from "./navigation";
-import { Brand, delivery, Icon, SocialLink } from "./ui";
+import { Brand, brandLogo, delivery, Icon, SocialLink } from "./ui";
 import "@fontsource-variable/comfortaa";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  icons: { icon: { url: brandLogo, type: "image/svg+xml", sizes: "any" } },
   title: { default: "TexLabz — Estúdio de impressão 3D", template: "%s | TexLabz" },
   description: "Conheça a TexLabz, explore ideias para impressão 3D e saiba como solicitar um orçamento.",
 };
